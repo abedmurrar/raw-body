@@ -4,6 +4,7 @@
   * Fork of raw-body 3.0.2 at abedmurrar/raw-body, with the same behaviour
   * Strict TypeScript in `src/`, compiled to CommonJS, with hand-written `index.d.ts`
     (3.0.2's declarations)
+  * `import` sees the same names as in 3.0.2 (`default` and `module.exports`, no `__esModule`)
   * Requires Node.js 22 or newer
   * No `var`: `const`, or `let` where reassigned (Biome's `noVar` rule)
   * Tests on `node:test`, plus a differential test against raw-body 3.0.2 on

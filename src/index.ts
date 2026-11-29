@@ -10,72 +10,6 @@
 import type { Buffer } from 'node:buffer'
 import type { EventEmitter } from 'node:events'
 
-/** The encoding option: an iconv-lite encoding name, or `true` for utf-8. */
-export type Encoding = string | true
-
-/** The options getRawBody() takes. */
-export interface Options {
-  /**
-   * The expected length of the stream.
-   */
-  length?: number | string | null
-  /**
-   * The byte limit of the body. This is the number of bytes or any string
-   * format supported by `bytes`, for example `1000`, `'500kb'` or `'3mb'`.
-   */
-  limit?: number | string | null
-  /**
-   * The encoding to use to decode the body into a string. By default, a
-   * `Buffer` instance will be returned when no encoding is specified. Most
-   * likely, you want `utf-8`, so setting encoding to `true` will decode as
-   * `utf-8`. You can use any type of encoding supported by `iconv-lite`.
-   */
-  encoding?: Encoding | null
-}
-
-/** The errors getRawBody() creates. */
-export interface RawBodyError extends Error {
-  /**
-   * The limit in bytes.
-   */
-  limit?: number
-  /**
-   * The expected length of the stream.
-   */
-  length?: number
-  expected?: number
-  /**
-   * The received bytes.
-   */
-  received?: number
-  /**
-   * The encoding.
-   */
-  encoding?: string
-  /**
-   * The corresponding status code for the error.
-   */
-  status: number
-  statusCode: number
-  /**
-   * The error type.
-   */
-  type: string
-}
-
-/** The `getRawBody` function, with 3.0.2's overloads. */
-export interface GetRawBody {
-  (stream: NodeJS.ReadableStream, callback: (err: RawBodyError, body: Buffer) => void): void
-  (
-    stream: NodeJS.ReadableStream,
-    options: (Options & { encoding: Encoding }) | Encoding,
-    callback: (err: RawBodyError, body: string) => void
-  ): void
-  (stream: NodeJS.ReadableStream, options: Options, callback: (err: RawBodyError, body: Buffer) => void): void
-  (stream: NodeJS.ReadableStream, options: (Options & { encoding: Encoding }) | Encoding): Promise<string>
-  (stream: NodeJS.ReadableStream, options?: Options): Promise<Buffer>
-}
-
 /**
  * A stream, as this module reads it: an EventEmitter (streams1), or a
  * Readable, whose state it checks for an encoding.
@@ -148,10 +82,14 @@ const iconv = require('iconv-lite') as typeof import('iconv-lite')
 
 /**
  * Module exports.
+ *
+ * `export =` compiles to `module.exports = getRawBody` alone. A file with an
+ * ES `export` (even of types only) also gets tsc's `__esModule` marker,
+ * which `import` then lists as a name; 3.0.2 has none.
  * @public
  */
 
-module.exports = getRawBody
+export = getRawBody
 
 /**
  * Module variables.
@@ -529,4 +467,78 @@ function wrap(fn: ReadCallback): ReadCallback {
 
   // return bound function
   return res.runInAsyncScope.bind(res, fn, null)
+}
+
+/**
+ * The types this module exports, merged with the function (types only, so
+ * nothing is emitted).
+ * @public
+ */
+
+declare namespace getRawBody {
+  /** The encoding option: an iconv-lite encoding name, or `true` for utf-8. */
+  export type Encoding = string | true
+
+  /** The options getRawBody() takes. */
+  export interface Options {
+    /**
+     * The expected length of the stream.
+     */
+    length?: number | string | null
+    /**
+     * The byte limit of the body. This is the number of bytes or any string
+     * format supported by `bytes`, for example `1000`, `'500kb'` or `'3mb'`.
+     */
+    limit?: number | string | null
+    /**
+     * The encoding to use to decode the body into a string. By default, a
+     * `Buffer` instance will be returned when no encoding is specified. Most
+     * likely, you want `utf-8`, so setting encoding to `true` will decode as
+     * `utf-8`. You can use any type of encoding supported by `iconv-lite`.
+     */
+    encoding?: Encoding | null
+  }
+
+  /** The errors getRawBody() creates. */
+  export interface RawBodyError extends Error {
+    /**
+     * The limit in bytes.
+     */
+    limit?: number
+    /**
+     * The expected length of the stream.
+     */
+    length?: number
+    expected?: number
+    /**
+     * The received bytes.
+     */
+    received?: number
+    /**
+     * The encoding.
+     */
+    encoding?: string
+    /**
+     * The corresponding status code for the error.
+     */
+    status: number
+    statusCode: number
+    /**
+     * The error type.
+     */
+    type: string
+  }
+
+  /** The `getRawBody` function, with 3.0.2's overloads. */
+  export interface GetRawBody {
+    (stream: NodeJS.ReadableStream, callback: (err: RawBodyError, body: Buffer) => void): void
+    (
+      stream: NodeJS.ReadableStream,
+      options: (Options & { encoding: Encoding }) | Encoding,
+      callback: (err: RawBodyError, body: string) => void
+    ): void
+    (stream: NodeJS.ReadableStream, options: Options, callback: (err: RawBodyError, body: Buffer) => void): void
+    (stream: NodeJS.ReadableStream, options: (Options & { encoding: Encoding }) | Encoding): Promise<string>
+    (stream: NodeJS.ReadableStream, options?: Options): Promise<Buffer>
+  }
 }
