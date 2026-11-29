@@ -1,3 +1,15 @@
+3.0.3-fork.0 / unreleased
+=========================
+
+  * Fork of raw-body 3.0.2 at abedmurrar/raw-body, with the same behaviour
+  * Strict TypeScript in `src/`, compiled to CommonJS, with hand-written `index.d.ts`
+    (3.0.2's declarations)
+  * Requires Node.js 22 or newer
+  * No `var`: `const`, or `let` where reassigned (Biome's `noVar` rule)
+  * Tests on `node:test`, plus a differential test against raw-body 3.0.2 on
+    Readables, EventEmitters, legacy Streams and real HTTP requests
+  * CI: Node.js 22, 24 and 26 on Linux and Windows, 100% coverage
+
 3.0.2 / 2025-11-21
 ======================
 
