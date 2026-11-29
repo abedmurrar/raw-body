@@ -17,7 +17,7 @@ const fs = require('node:fs')
 const http = require('node:http')
 const http2 = require('node:http2')
 const net = require('node:net')
-const { Readable, Writable } = require('node:stream')
+const { Readable, Stream, Writable } = require('node:stream')
 const getRawBody = require('..')
 
 const file = __filename
@@ -1067,6 +1067,96 @@ describe("cases 3.0.2's tests leave out", function () {
     })
 
     stream.emit('end')
+  })
+})
+
+describe('unpiping a stream without unpipe()', function () {
+  // as unpipe 1.0.0 does: the 'close' listeners named cleanup or onclose
+  // are called, if a 'data' listener is named ondata
+
+  it('should undo a legacy pipe() on error', function (t, done) {
+    const stream = new Stream()
+    const dest = createBlackholeStream()
+    stream.pipe(dest)
+    assert.deepStrictEqual(
+      stream.listeners('close').map((fn) => fn.name),
+      ['onclose', 'cleanup']
+    )
+
+    getRawBody(stream, { limit: 1 }, function (err) {
+      assert.strictEqual(err.type, 'entity.too.large')
+      // legacy pipe()'s onclose destroys the destination, and its cleanup
+      // removes its listeners
+      assert.strictEqual(dest.destroyed, true)
+      assert.deepStrictEqual(stream.listeners('data'), [])
+      assert.deepStrictEqual(stream.listeners('close'), [])
+      done()
+    })
+
+    stream.emit('data', Buffer.from('ab'))
+  })
+
+  it('should call only the listeners named cleanup or onclose', function (t, done) {
+    const stream = new EventEmitter()
+    const calls = []
+    stream.on('data', function ondata() {})
+    stream.on('close', function other() {
+      calls.push('other')
+    })
+    stream.on('close', function cleanup() {
+      calls.push(['cleanup', this === stream])
+    })
+    stream.on('close', function onclose() {
+      calls.push(['onclose', this === stream])
+    })
+
+    getRawBody(stream, function (err) {
+      assert.strictEqual(err.message, 'boom')
+      assert.deepStrictEqual(calls, [
+        ['cleanup', true],
+        ['onclose', true]
+      ])
+      done()
+    })
+
+    stream.emit('error', new Error('boom'))
+  })
+
+  it('should call no listener without one named ondata', function (t, done) {
+    const stream = new EventEmitter()
+    const calls = []
+    stream.on('data', function other() {})
+    stream.on('close', function cleanup() {
+      calls.push('cleanup')
+    })
+
+    getRawBody(stream, function (err) {
+      assert.strictEqual(err.message, 'boom')
+      assert.deepStrictEqual(calls, [])
+      done()
+    })
+
+    stream.emit('error', new Error('boom'))
+  })
+
+  it('should call unpipe() where there is one', function (t, done) {
+    const stream = new EventEmitter()
+    const calls = []
+    stream.on('data', function ondata() {})
+    stream.on('close', function cleanup() {
+      calls.push('cleanup')
+    })
+    stream.unpipe = function (...args) {
+      calls.push(['unpipe', args.length, this === stream])
+    }
+
+    getRawBody(stream, function (err) {
+      assert.strictEqual(err.message, 'boom')
+      assert.deepStrictEqual(calls, [['unpipe', 0, true]])
+      done()
+    })
+
+    stream.emit('error', new Error('boom'))
   })
 })
 

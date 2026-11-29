@@ -20,8 +20,11 @@ only in how it is built:
   * strict TypeScript in `src/`, compiled to CommonJS (never ESM-only), with
     a hand-written `index.d.ts` that has 3.0.2's declarations
   * Node.js 22 or newer
-  * the same dependencies as 3.0.2: `bytes`, `http-errors`, `iconv-lite`
-    and `unpipe`
+  * one dependency fewer: `unpipe`, which unpipes a stream from all its
+    destinations, is ported into `src/index.ts` (it calls the stream's own
+    `unpipe()`, and undoes a legacy `pipe()` on streams without one), with
+    credit to its author, Douglas Christopher Wilson (MIT); `bytes`,
+    `http-errors` and `iconv-lite` stay
   * tests on `node:test`, with 100% coverage
 
 It is not published to npm: abedmurrar/express vendors it.

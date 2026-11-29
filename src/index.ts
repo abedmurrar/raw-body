@@ -86,6 +86,7 @@ interface StreamLike extends EventEmitter {
   _readableState?: { encoding?: unknown; decoder?: unknown } | null
   readable?: unknown
   pause?: unknown
+  unpipe?: unknown
 }
 
 /**
@@ -134,6 +135,8 @@ interface Decoder {
  *
  * 3.0.2 uses the global Buffer; NodeBuffer is the same object, from
  * node:buffer.
+ *
+ * 3.0.2 also required `unpipe`; its function is ported as unpipe() below.
  * @private
  */
 
@@ -142,7 +145,6 @@ const { Buffer: NodeBuffer } = require('node:buffer') as typeof import('node:buf
 const bytes = require('bytes') as typeof import('bytes')
 const createError = require('http-errors') as typeof import('http-errors')
 const iconv = require('iconv-lite') as typeof import('iconv-lite')
-const unpipe = require('unpipe') as (stream: StreamLike) => void
 
 /**
  * Module exports.
@@ -268,6 +270,70 @@ function halt(stream: StreamLike): void {
   if (typeof stream.pause === 'function') {
     stream.pause()
   }
+}
+
+/**
+ * Unpipe a stream from all its destinations.
+ *
+ * Ported from unpipe 1.0.0 (https://github.com/stream-utils/unpipe),
+ * Copyright(c) 2015 Douglas Christopher Wilson, MIT Licensed. A stream
+ * with an unpipe() method gets Node.js's own stream.unpipe(), with no
+ * arguments. One without (an EventEmitter, or node:stream's legacy Stream,
+ * whose pipe() Node.js 22+ still has) is unpiped as unpipe 1.0.0 does it:
+ * if a 'data' listener is named `ondata`, as legacy pipe()'s is, each
+ * 'close' listener named `cleanup` or `onclose` (legacy pipe()'s names) is
+ * called on the stream, in order. Not ported, because getRawBody() has
+ * already checked the stream is an object: the TypeError for no stream.
+ *
+ * @param {object} stream
+ * @private
+ */
+
+function unpipe(stream: StreamLike): void {
+  if (typeof stream.unpipe === 'function') {
+    // new-style
+    stream.unpipe()
+    return
+  }
+
+  // Node.js 0.8 hack
+  if (!hasPipeDataListeners(stream)) {
+    return
+  }
+
+  const listeners = stream.listeners('close')
+
+  for (let i = 0; i < listeners.length; i++) {
+    // i < listeners.length
+    const listener = listeners[i]!
+
+    if (listener.name !== 'cleanup' && listener.name !== 'onclose') {
+      continue
+    }
+
+    // invoke the listener
+    listener.call(stream)
+  }
+}
+
+/**
+ * Determine if there are Node.js pipe-like data listeners.
+ *
+ * Ported from unpipe 1.0.0's hasPipeDataListeners().
+ * @private
+ */
+
+function hasPipeDataListeners(stream: StreamLike): boolean {
+  const listeners = stream.listeners('data')
+
+  for (let i = 0; i < listeners.length; i++) {
+    // i < listeners.length
+    if (listeners[i]!.name === 'ondata') {
+      return true
+    }
+  }
+
+  return false
 }
 
 /**

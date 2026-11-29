@@ -9,6 +9,10 @@
   * Tests on `node:test`, plus a differential test against raw-body 3.0.2 on
     Readables, EventEmitters, legacy Streams and real HTTP requests
   * CI: Node.js 22, 24 and 26 on Linux and Windows, 100% coverage
+  * deps: remove unpipe; it is ported into `src/index.ts` (unpipe 1.0.0,
+    Copyright (c) 2015 Douglas Christopher Wilson, MIT License): Node.js's own
+    `stream.unpipe()` where the stream has one, and unpipe's undoing of a legacy
+    `pipe()` where it doesn't
 
 3.0.2 / 2025-11-21
 ======================
