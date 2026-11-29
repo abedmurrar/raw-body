@@ -1,14 +1,33 @@
 # raw-body
 
-[![NPM Version][npm-image]][npm-url]
-[![NPM Downloads][downloads-image]][downloads-url]
-[![Node.js Version][node-version-image]][node-version-url]
-[![Build status][github-actions-ci-image]][github-actions-ci-url]
-[![Test coverage][coveralls-image]][coveralls-url]
+[![CI][ci-image]][ci-url]
 
 Gets the entire buffer of a stream either as a `Buffer` or a string.
 Validates the stream's length against an expected length and maximum limit.
 Ideal for parsing request bodies.
+
+## This fork
+
+This is [abedmurrar/raw-body](https://github.com/abedmurrar/raw-body),
+a fork of [stream-utils/raw-body](https://github.com/stream-utils/raw-body)
+3.0.2 used by [abedmurrar/express](https://github.com/abedmurrar/express).
+It behaves exactly as raw-body 3.0.2 does (a differential test runs both on
+the same random bodies, limits, lengths and encodings, on Node.js Readables,
+EventEmitters, legacy Streams and real HTTP requests, and compares every
+callback call, error, option read and listener left behind), and differs
+only in how it is built:
+
+  * strict TypeScript in `src/`, compiled to CommonJS (never ESM-only), with
+    a hand-written `index.d.ts` that has 3.0.2's declarations
+  * Node.js 22 or newer
+  * one dependency fewer: `unpipe`, which unpipes a stream from all its
+    destinations, is ported into `src/index.ts` (it calls the stream's own
+    `unpipe()`, and undoes a legacy `pipe()` on streams without one), with
+    credit to its author, Douglas Christopher Wilson (MIT); `bytes`,
+    `http-errors` and `iconv-lite` stay
+  * tests on `node:test`, with 100% coverage
+
+It is not published to npm: abedmurrar/express vendors it.
 
 ## Install
 
@@ -19,6 +38,8 @@ This is a [Node.js](https://nodejs.org/en/) module available through the
 ```sh
 $ npm install raw-body
 ```
+
+(That installs upstream's package. This fork isn't on npm; see "This fork".)
 
 ### TypeScript
 
@@ -34,7 +55,7 @@ $ npm install @types/node
 ## API
 
 ```js
-var getRawBody = require('raw-body')
+const getRawBody = require('raw-body')
 ```
 
 ### getRawBody(stream, [options], [callback])
@@ -120,11 +141,11 @@ This error will occur when the given stream is not readable.
 ### Simple Express example
 
 ```js
-var contentType = require('content-type')
-var express = require('express')
-var getRawBody = require('raw-body')
+const contentType = require('content-type')
+const express = require('express')
+const getRawBody = require('raw-body')
 
-var app = express()
+const app = express()
 
 app.use(function (req, res, next) {
   getRawBody(req, {
@@ -144,11 +165,11 @@ app.use(function (req, res, next) {
 ### Simple Koa example
 
 ```js
-var contentType = require('content-type')
-var getRawBody = require('raw-body')
-var koa = require('koa')
+const contentType = require('content-type')
+const getRawBody = require('raw-body')
+const koa = require('koa')
 
-var app = koa()
+const app = koa()
 
 app.use(function * (next) {
   this.text = yield getRawBody(this.req, {
@@ -168,10 +189,10 @@ To use this library as a promise, simply omit the `callback` and a promise is
 returned, provided that a global `Promise` is defined.
 
 ```js
-var getRawBody = require('raw-body')
-var http = require('http')
+const getRawBody = require('raw-body')
+const http = require('http')
 
-var server = http.createServer(function (req, res) {
+const server = http.createServer(function (req, res) {
   getRawBody(req)
     .then(function (buf) {
       res.statusCode = 200
@@ -211,13 +232,5 @@ server.listen(3000);
 
 [MIT](LICENSE)
 
-[npm-image]: https://img.shields.io/npm/v/raw-body.svg
-[npm-url]: https://npmjs.org/package/raw-body
-[node-version-image]: https://img.shields.io/node/v/raw-body.svg
-[node-version-url]: https://nodejs.org/en/download/
-[coveralls-image]: https://img.shields.io/coveralls/stream-utils/raw-body/master.svg
-[coveralls-url]: https://coveralls.io/r/stream-utils/raw-body?branch=master
-[downloads-image]: https://img.shields.io/npm/dm/raw-body.svg
-[downloads-url]: https://npmjs.org/package/raw-body
-[github-actions-ci-image]: https://img.shields.io/github/actions/workflow/status/stream-utils/raw-body/ci.yml?branch=master&label=ci
-[github-actions-ci-url]: https://github.com/jshttp/stream-utils/raw-body?query=workflow%3Aci
+[ci-image]: https://github.com/abedmurrar/raw-body/actions/workflows/ci.yml/badge.svg?branch=3.x
+[ci-url]: https://github.com/abedmurrar/raw-body/actions/workflows/ci.yml
